@@ -2,13 +2,20 @@
     "name": "ape-mafia-club",
     "version": "0.1.0",
     "private": true,
+    "engines": {
+        "node": "16.x"
+    },
     "dependencies": {
-        "@crossmint/client-sdk-react-ui": "^0.1.7-alpha.1",
         "@testing-library/jest-dom": "^5.15.0",
         "@testing-library/react": "^11.2.7",
         "@testing-library/user-event": "^12.8.3",
         "aos": "^3.0.0-beta.6",
         "axios": "^0.27.2",
+        "concurrently": "^8.2.2",
+        "cors": "^2.8.5",
+        "dotenv": "^16.4.7",
+        "express": "^4.21.2",
+        "express-rate-limit": "^6.11.2",
         "react": "^17.0.2",
         "react-countdown": "^2.3.2",
         "react-dom": "^17.0.2",
@@ -23,15 +30,17 @@
         "web3modal": "^1.9.4"
     },
     "scripts": {
-        "start": "react-scripts start",
+        "start": "concurrently -k -n api,web -c blue,green \"npm run server\" \"npm run client\"",
+        "client": "react-scripts start",
+        "server": "node server/index.js",
         "build": "react-scripts build",
         "test": "react-scripts test",
         "eject": "react-scripts eject"
     },
+    "proxy": "http://localhost:4000",
     "eslintConfig": {
         "extends": [
-            "react-app",
-            "react-app/jest"
+            "react-app"
         ]
     },
     "browserslist": {
@@ -45,5 +54,9 @@
             "last 1 firefox version",
             "last 1 safari version"
         ]
+    },
+    "devDependencies": {
+        "eslint": "^7.32.0",
+        "eslint-plugin-jest": "^24.7.0"
     }
 }

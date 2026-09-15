@@ -21,7 +21,7 @@ export default function App() {
           <Route path="/" exact component={Home} />
           <Route path="/home" exact component={Home} />
           <Route path="/mint" exact component={MintSection} />
-          {/* <Route path="/card-mint" exact component={CardMint} /> */}
+          <Route path="/card-mint" exact component={CardMint} />
         </Switch>
       </Router>
       <footer id="footer">

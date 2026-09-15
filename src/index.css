@@ -1907,6 +1907,43 @@ a {
     align-items: center;
 }
 
+.claim-form {
+    width: min(520px, 92%);
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.claim-label {
+    color: #fff;
+    font-size: 16px;
+    text-align: left;
+}
+
+.claim-input {
+    width: 100%;
+    padding: 14px 16px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: rgba(0, 0, 0, 0.35);
+    color: #fff;
+    font-size: 16px;
+    outline: none;
+}
+
+.claim-input:disabled {
+    opacity: 0.6;
+}
+
+.claim-form .mint-btn {
+    margin-top: 12px;
+}
+
+.claim-form .mint-btn:disabled {
+    opacity: 0.7;
+    pointer-events: none;
+}
+
 h2.total-mint-heading {
     color: #fff;
     margin-bottom: 30px;

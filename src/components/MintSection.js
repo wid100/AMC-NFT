@@ -650,11 +650,11 @@ const MintSection = () => {
       </button>
       <p className="bottom-text">Maximum 10 Per Wallet</p>
 
-      {/* <div className="card-mint">
+      <div className="card-mint">
         <Link to="/card-mint">
           <button className="mint-btn">
             <div className="hover-btn">
-              <p>Buy with credit card</p>
+              <p>Claim with email</p>
               <svg
                 className="svg-fill"
                 viewBox="0 0 1148 104"
@@ -674,7 +674,7 @@ const MintSection = () => {
             </svg>
           </button>
         </Link>
-      </div> */}
+      </div>
     </div>
   );
 };
