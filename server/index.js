@@ -10,9 +10,18 @@ const {
   upsertClaim,
 } = require("./store");
 const { mintNftToEmail, getActionStatus } = require("./crossmint");
+const {
+  getCheckoutApiKey,
+  getClientApiKey,
+  createCardCheckoutOrder,
+  buildEmbeddedCheckoutUrl,
+} = require("./checkout");
 
 const app = express();
 const PORT = process.env.API_PORT || 4000;
+
+// CRA dev proxy sends X-Forwarded-For; required by express-rate-limit v6.
+app.set("trust proxy", 1);
 
 app.use(express.json({ limit: "32kb" }));
 app.use(
@@ -34,17 +43,37 @@ const mintLimiter = rateLimit({
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+function detectKeyEnvironment(apiKey) {
+  if (apiKey.startsWith("sk_production_") || apiKey.startsWith("ck_production_")) {
+    return "production";
+  }
+  if (apiKey.startsWith("sk_staging_") || apiKey.startsWith("ck_staging_")) {
+    return "staging";
+  }
+  return null;
+}
+
 function resolveEnvironment() {
+  const apiKey = process.env.CROSSMINT_API_KEY || "";
+  const keyEnvironment = detectKeyEnvironment(apiKey);
   const configured = (process.env.CROSSMINT_ENVIRONMENT || "").toLowerCase();
+
+  if (
+    keyEnvironment &&
+    (configured === "production" || configured === "staging") &&
+    configured !== keyEnvironment
+  ) {
+    console.warn(
+      `[config] CROSSMINT_ENVIRONMENT=${configured} does not match API key (${keyEnvironment}). Using ${keyEnvironment}.`
+    );
+    return keyEnvironment;
+  }
+
   if (configured === "production" || configured === "staging") {
     return configured;
   }
 
-  const apiKey = process.env.CROSSMINT_API_KEY || "";
-  if (apiKey.startsWith("sk_production_") || apiKey.startsWith("ck_production_")) {
-    return "production";
-  }
-  return "staging";
+  return keyEnvironment || "staging";
 }
 
 function getServerConfig() {
@@ -74,7 +103,98 @@ app.get("/api/health", (_req, res) => {
     collectionConfigured: Boolean(collectionId),
     productionMintAllowed: allowProduction,
     requiresClaimCode: Boolean(process.env.CROSSMINT_CLAIM_CODE),
+    checkoutConfigured: Boolean(getCheckoutApiKey() && getClientApiKey()),
   });
+});
+
+app.post("/api/create-checkout-order", mintLimiter, async (req, res) => {
+  try {
+    const email = normalizeEmail(req.body && req.body.email);
+
+    if (!email || !isValidEmail(email)) {
+      return res.status(400).json({
+        error: true,
+        message: "Please enter a valid email address.",
+      });
+    }
+
+    const { collectionId, environment, allowProduction } = getServerConfig();
+    const checkoutKey = getCheckoutApiKey();
+    const clientApiKey = getClientApiKey();
+
+    if (!checkoutKey || !clientApiKey || !collectionId) {
+      console.error("[checkout] Missing checkout API key, client key, or collection");
+      return res.status(500).json({
+        error: true,
+        message: "Card checkout is not configured yet.",
+      });
+    }
+
+    if (environment === "production" && !allowProduction) {
+      return res.status(403).json({
+        error: true,
+        message:
+          "Production checkout is disabled until explicitly enabled. Use staging to test.",
+      });
+    }
+
+    const { status, data } = await createCardCheckoutOrder({
+      environment,
+      collectionId,
+      email,
+    });
+
+    if (status < 200 || status >= 300) {
+      const crossmintMessage =
+        (data && (data.message || data.errorMessage)) || "Unknown Crossmint error";
+      console.error("[checkout] Crossmint error status=", status, "message=", crossmintMessage);
+
+      let userMessage = "Unable to start card checkout right now. Please try again.";
+      if (/pending verification/i.test(crossmintMessage)) {
+        userMessage =
+          "Crossmint production payments are blocked until your project is verified. Open Crossmint Console → complete account/project verification, then try again.";
+      } else if (status === 403 && /required scopes/i.test(crossmintMessage)) {
+        userMessage =
+          "Checkout API key is missing orders.create scope. Create a server key with Payments scopes in Crossmint Console.";
+      } else if (process.env.NODE_ENV !== "production") {
+        userMessage = crossmintMessage;
+      }
+
+      return res.status(502).json({
+        error: true,
+        message: userMessage,
+      });
+    }
+
+    const orderId = data.order && (data.order.orderId || data.order.id);
+    const clientSecret = data.clientSecret;
+
+    if (!orderId || !clientSecret) {
+      console.error("[checkout] Missing orderId/clientSecret in response");
+      return res.status(502).json({
+        error: true,
+        message: "Unable to start card checkout right now. Please try again.",
+      });
+    }
+
+    const checkoutUrl = buildEmbeddedCheckoutUrl({
+      environment,
+      orderId,
+      clientSecret,
+    });
+
+    return res.json({
+      error: false,
+      orderId,
+      checkoutUrl,
+    });
+  } catch (error) {
+    console.error("[checkout] Unexpected error:", error && error.message);
+    return res.status(500).json({
+      error: true,
+      message: "Unable to start card checkout right now. Please try again.",
+    });
+  }
 });
 
 app.post("/api/mint-nft", mintLimiter, async (req, res) => {
@@ -128,18 +248,20 @@ app.post("/api/mint-nft", mintLimiter, async (req, res) => {
     }
 
     const existing = getClaim(email);
-    if (
-      existing &&
-      (existing.status === "pending" ||
-        existing.status === "success" ||
-        existing.status === "submitted")
-    ) {
+    const claimedStatuses = new Set([
+      "pending",
+      "success",
+      "succeeded",
+      "submitted",
+    ]);
+    if (existing && claimedStatuses.has(existing.status)) {
+      const alreadyMinted =
+        existing.status === "success" || existing.status === "succeeded";
       return res.status(409).json({
         error: true,
-        message:
-          existing.status === "success"
-            ? "This email has already claimed an NFT."
-            : "A mint request for this email is already in progress.",
+        message: alreadyMinted
+          ? "This email has already claimed an NFT."
+          : "A mint request for this email is already in progress.",
         actionId: existing.actionId || undefined,
         status: existing.status,
       });
@@ -154,10 +276,29 @@ app.post("/api/mint-nft", mintLimiter, async (req, res) => {
     });
 
     if (status < 200 || status >= 300) {
-      console.error("[mint-nft] Crossmint error status=", status, "message=", data && data.message);
+      const crossmintMessage =
+        (data && (data.message || data.errorMessage)) || "Unknown Crossmint error";
+      console.error(
+        "[mint-nft] Crossmint error status=",
+        status,
+        "message=",
+        crossmintMessage
+      );
+
+      let userMessage = "Unable to mint your NFT right now. Please try again.";
+      if (status === 403 && /staging api key but got production/i.test(crossmintMessage)) {
+        userMessage =
+          "Crossmint environment mismatch: use a staging API key with staging, or set CROSSMINT_ENVIRONMENT=production for a production key.";
+      } else if (status === 403 && /required scopes/i.test(crossmintMessage)) {
+        userMessage =
+          "Your Crossmint API key is missing the nfts.create scope. Create or select an NFT minting key in the Crossmint console.";
+      } else if (process.env.NODE_ENV !== "production") {
+        userMessage = crossmintMessage;
+      }
+
       return res.status(502).json({
         error: true,
-        message: "Unable to mint your NFT right now. Please try again.",
+        message: userMessage,
       });
     }
 
