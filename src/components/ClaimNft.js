@@ -59,7 +59,7 @@ const ClaimNft = () => {
           return;
         }
 
-        if (data.status === "success") {
+        if (data.status === "success" || data.status === "succeeded") {
           stopPolling();
           setStatus("success");
           setMessage(
@@ -103,7 +103,12 @@ const ClaimNft = () => {
       });
       const data = await response.json();
 
-      if (response.status === 409 && data.actionId && data.status !== "success") {
+      if (
+        response.status === 409 &&
+        data.actionId &&
+        data.status !== "success" &&
+        data.status !== "succeeded"
+      ) {
         setStatus("pending");
         setMessage(
           data.message ||

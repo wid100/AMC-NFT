@@ -1907,28 +1907,185 @@ a {
     align-items: center;
 }
 
+.amc-checkout {
+    max-width: 720px;
+    padding: 200px 28px 70px;
+    overflow: hidden;
+}
+
+.amc-checkout__glow {
+    pointer-events: none;
+    position: absolute;
+    inset: 8% 10% auto;
+    height: 280px;
+    background:
+        radial-gradient(ellipse at center, rgba(179, 58, 57, 0.35) 0%, transparent 70%),
+        radial-gradient(ellipse at 30% 40%, rgba(255, 168, 0, 0.12) 0%, transparent 55%);
+    filter: blur(8px);
+    animation: amc-checkout-pulse 5.5s ease-in-out infinite;
+}
+
+.amc-checkout__eyebrow {
+    position: relative;
+    z-index: 1;
+    margin: 0 0 10px;
+    color: #ffa800;
+    font-family: "Montserrat", sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+}
+
+.amc-checkout__title {
+    position: relative;
+    z-index: 1;
+    line-height: 0.95;
+    margin-bottom: 28px;
+    text-shadow: 0 0 40px rgba(179, 58, 57, 0.35);
+}
+
+.amc-checkout__lead {
+    position: relative;
+    z-index: 1;
+    width: min(420px, 90%);
+    margin: 0 auto 36px;
+    color: rgba(255, 255, 255, 0.78);
+    font-family: "Montserrat", sans-serif;
+    font-size: clamp(14px, 2.2vw, 17px);
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+.amc-checkout__panel {
+    position: relative;
+    z-index: 1;
+    padding: 36px 32px 38px;
+    background:
+        linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 4px;
+    box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    clip-path: polygon(0 0, calc(100% - 28px) 0, 100% 28px, 100% 100%, 0 100%);
+    animation: amc-checkout-rise 0.55s ease both;
+}
+
+.amc-checkout__error {
+    position: relative;
+    z-index: 1;
+    margin: 16px auto 0;
+    width: min(520px, 92%);
+    color: #ffb4b4;
+    font-family: "Montserrat", sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.amc-checkout__stage {
+    position: relative;
+    z-index: 1;
+    width: min(540px, 94%);
+    margin: 16px auto 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 22px;
+    padding: 8px 4px 24px;
+    animation: amc-checkout-rise 0.55s ease both;
+}
+
+.amc-checkout__delivery {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px 14px;
+    padding: 16px 22px;
+    width: 100%;
+    background: rgba(0, 0, 0, 0.45);
+    border: 1px solid rgba(255, 168, 0, 0.35);
+    color: #fff;
+    font-family: "Montserrat", sans-serif;
+}
+
+.amc-checkout__delivery-label {
+    color: rgba(255, 255, 255, 0.65);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.amc-checkout__delivery-email {
+    color: #ffa800;
+    font-size: 15px;
+    font-weight: 700;
+    word-break: break-all;
+}
+
+.amc-checkout__frame {
+    position: relative;
+    width: 100%;
+    padding: 20px;
+    background: #0b0b0f;
+    border: 1px solid rgba(255, 168, 0, 0.55);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+.amc-checkout__frame::before {
+    display: none;
+}
+
+.amc-checkout__frame-edge {
+    display: none;
+}
+
+.crossmint-checkout-frame {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    min-height: 680px;
+    border: 0;
+    background: #fff;
+    clip-path: none;
+}
+
 .claim-form {
     width: min(520px, 92%);
     margin: 0 auto;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 16px;
 }
 
 .claim-label {
-    color: #fff;
-    font-size: 16px;
+    color: rgba(255, 255, 255, 0.88);
+    font-family: "Montserrat", sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
     text-align: left;
 }
 
 .claim-input {
     width: 100%;
-    padding: 14px 16px;
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    background: rgba(0, 0, 0, 0.35);
+    padding: 16px 18px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(0, 0, 0, 0.4);
     color: #fff;
+    font-family: "Montserrat", sans-serif;
     font-size: 16px;
     outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.claim-input:focus {
+    border-color: #b33a39;
+    box-shadow: 0 0 0 3px rgba(179, 58, 57, 0.25);
 }
 
 .claim-input:disabled {
@@ -1942,6 +2099,67 @@ a {
 .claim-form .mint-btn:disabled {
     opacity: 0.7;
     pointer-events: none;
+}
+
+.claim-change-email {
+    margin-top: 8px;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    color: #fff;
+    font-family: "Montserrat", sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 14px 22px;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.claim-change-email:hover {
+    background: rgba(179, 58, 57, 0.2);
+    border-color: #b33a39;
+    color: #ffa800;
+}
+
+@keyframes amc-checkout-rise {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes amc-checkout-pulse {
+    0%,
+    100% {
+        opacity: 0.7;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 1;
+        transform: scale(1.04);
+    }
+}
+
+@media screen and (max-width: 768px) {
+    .amc-checkout {
+        padding: 150px 18px 56px;
+        border-radius: 24px;
+    }
+
+    .amc-checkout__panel {
+        padding: 28px 20px 30px;
+    }
+
+    .amc-checkout__frame {
+        padding: 16px;
+    }
+
+    .crossmint-checkout-frame {
+        min-height: 720px;
+    }
 }
 
 h2.total-mint-heading {

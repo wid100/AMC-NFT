@@ -1,8 +1,8 @@
-import ClaimNft from "./ClaimNft";
+import CardCheckout from "./CardCheckout";
 
-// Email claim flow (server-side Crossmint mint). Kept at /card-mint route.
+// Card payment mint via Crossmint Embedded Checkout.
 const CardMint = () => {
-  return <ClaimNft />;
+  return <CardCheckout />;
 };
 
 export default CardMint;
